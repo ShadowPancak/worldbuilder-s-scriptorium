@@ -1,0 +1,155 @@
+using Npgsql;
+using WorldbuilderScriptorium.Models;
+using WorldbuilderScriptorium.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using System.Security.Claims;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+
+builder.Services.AddSingleton<Npgsql.NpgsqlDataSource>(_ => Npgsql.NpgsqlDataSource.Create(connectionString!));
+builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<NoteService>();
+builder.Services.AddScoped<ProjectService>();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
+{
+    options.Cookie.Name = "WorldbuilderScriptorium.Auth";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+
+    options.ExpireTimeSpan = TimeSpan.FromDays(7);
+    options.SlidingExpiration = true;
+});
+builder.Services.AddAuthorization();
+
+var app = builder.Build();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
+app.MapPost("/api/auth/register", async (RegistrationRequest request, UserService users) => {
+    if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
+    {
+        return Results.BadRequest(new { message = "All required fields must be filled out." });
+    }
+
+    try {
+        var user = await users.CreateUser(request.Username, request.Email, request.Password, request.ReceiveEmails);
+        return Results.Created($"/api/users/{user.Id}", new { user.Id, user.Username, user.Email, user.ReceiveEmails });
+    }
+    catch(Npgsql.PostgresException ex) when (ex.SqlState == "23505")
+    {
+        return Results.Conflict(new { message = "That username or email is already in use." });
+    }
+});
+
+app.MapPost("/api/auth/login", async (LoginRequest request, UserService users, HttpContext context) => {
+    if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrWhiteSpace(request.Password))
+    {
+        return Results.BadRequest(new { message = "All required fields must be filled out." });
+    }
+
+    var user = await users.GetUserByUsername(request.Username);
+    if (user == null || !users.VerifyPassword(user, request.Password))
+    {
+        return Results.Unauthorized();
+    }
+
+    var claims = new List<System.Security.Claims.Claim>
+    {
+        new(System.Security.Claims.ClaimTypes.NameIdentifier, user.Id.ToString()),
+        new(System.Security.Claims.ClaimTypes.Name, user.Username)
+    };
+
+    var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+
+    var principal = new System.Security.Claims.ClaimsPrincipal(identity);
+
+    await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
+
+    return Results.Ok(new {
+        message = "Login successful",
+        username = user.Username,
+    });
+});
+
+app.MapPost("/api/auth/logout", async (HttpContext context) => {
+    await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+    return Results.Ok(new { message = "Logout successful" });
+});
+
+app.MapGet("/api/auth/me", (HttpContext context) => {
+    if (context.User.Identity?.IsAuthenticated != true)
+    {
+        return Results.Unauthorized();
+    }
+
+    return Results.Ok(new {
+        isLoggedIn = true,
+        username = context.User.Identity.Name,
+        userId = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+    });
+});
+
+app.MapPost("/api/notes/add", async(CreateNoteRequest request, HttpContext context, NoteService notes) => {
+    var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (!long.TryParse(userIdClaim, out long userId))
+    {
+        return Results.Unauthorized();
+    }
+
+    if (string.IsNullOrWhiteSpace(request.Content))
+    {
+        return Results.BadRequest(new { message = "Note content cannot be empty."});
+    }
+
+    try {
+        var note = await notes.CreateNote(request.Content, userId, request.ProjectId);
+        return Results.Created($"/api/notes/{note.Id}", new { note.Id, note.Content, note.UserId, note.ProjectId});
+    }
+    catch (Exception ex) {
+        return Results.Problem(ex.Message);
+    }
+}).RequireAuthorization();
+
+app.MapGet("/api/notes", async(HttpContext context, NoteService notes) => {
+    var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (!long.TryParse(userIdClaim, out long userId))
+        return Results.Unauthorized();
+
+    var userNotes = await notes.GetNotesByUser(userId);
+
+    return Results.Ok(userNotes);
+}).RequireAuthorization();
+
+app.MapGet("/api/notes/unassigned", async(HttpContext context, NoteService notes) => {
+    var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (!long.TryParse(userIdClaim, out long userId))
+        return Results.Unauthorized();
+
+    var userNotes = await notes.GetUnassignedNotesByUser(userId);
+
+    return Results.Ok(userNotes);
+}).RequireAuthorization();
+
+app.MapGet("/api/projects/{projectId:long}/notes", async(HttpContext context, NoteService notes, long projectId) => {
+    var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (!long.TryParse(userIdClaim, out long userId))
+        return Results.Unauthorized();
+
+    var projectNotes = await notes.GetNotesByProject(projectId, userId);
+
+    return Results.Ok(projectNotes);
+}).RequireAuthorization();
+
+app.Run();

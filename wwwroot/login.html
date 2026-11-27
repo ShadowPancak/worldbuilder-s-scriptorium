@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Worldbuilder's Scriptorium</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/login.js" defer></script>
+</head>
+<header>
+    <h1 id="title"><a href="index.html">The Worldbuilder's Scriptorium</a></h1>
+</header>
+<body>
+    <div class="center-container">
+        <h2>Log in to your Account</h2>
+        <form id="login-form">
+            <p role="status" id="message"></p>
+            <div class="form-group">
+                <label for="username-field">Username</label>
+                <input id="username-field" name="submitted-username" type="text" required>
+                <label for="password-field">Password</label>
+                <input id="password-field" name="submitted-password" type="password" required>
+            </div>
+            <button type="submit" id="login-button">Log In</button>
+        </form>
+        <p id="account-status-prompt">Don't have an account? <a href="signUp.html">Sign up</a></p>
+    </div>
+</body>
+</html>

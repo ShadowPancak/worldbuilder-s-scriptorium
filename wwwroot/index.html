@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Worldbuilder's Scriptorium</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/auth.js" defer></script>
+    <script src="js/showContent.js" defer></script>
+    <script src="js/logOut.js" defer></script>
+</head>
+<header>
+    <div class="top-bar" id="login">
+        <button class="logged-out-content" type="button"><a href="login.html">Log In</a></button>
+        <button id="log-out-button" class="logged-in-content" type="button"><a>Log Out</a></button>
+    </div>
+    <h1 id="title"><a href="index.html">The Worldbuilder's Scriptorium</a></h1>
+    <p id="tagline">[placeholder]</p>
+</header>
+<nav>
+    <ul class="menu">
+        <li><a href="" class="selected">My Projects</a></li>
+        <li><a href="">My Galleries</a></li>
+        <li><a href="notes.html">My Notes</a></li>
+    </ul>
+</nav>
+<body>
+<main class="container">
+    <h2 id="projects">My Projects</h2>
+    <div class="cards logged-in-content">
+        <a href="projectForm.html"><div class="card new">
+            <h3 id="new-project">NEW</p>
+        </div></a>
+    </div>
+    <div class="logged-out-content">
+        <p>Please log in to view your projects</p>
+    </div>
+</main>
+</body>
+</html>

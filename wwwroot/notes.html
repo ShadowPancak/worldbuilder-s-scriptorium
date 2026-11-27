@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Worldbuilder's Scriptorium</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/auth.js" defer></script>
+    <script src="js/showContent.js" defer></script>
+    <script src="js/logOut.js" defer></script>
+    <script src="js/notes.js" defer></script>
+</head>
+<header>
+    <div class="top-bar" id="login">
+        <button class="logged-out-content" type="button"><a href="login.html">Log In</a></button>
+        <button id="log-out-button" class="logged-in-content" type="button"><a>Log Out</a></button>
+    </div>
+    <h1 id="title"><a href="index.html">The Worldbuilder's Scriptorium</a></h1>
+    <p id="tagline">[placeholder]</p>
+</header>
+<nav>
+    <ul class="menu">
+        <li><a href="index.html">My Projects</a></li>
+        <li><a href="">My Galleries</a></li>
+        <li><a class="selected" href="">My Notes</a></li>
+    </ul>
+</nav>
+<body>
+<main class="container">
+    <h2 id="notes">My Notes</h2>
+    <div class="logged-in-content">
+        <div class="notes-container">
+            <form id="new-note" class="creation-form">
+                <div class="container">
+                    <h3>New Note</h3>
+                    <textarea id="new-note-content" rows="5"></textarea>
+                    <div class="row">
+                        <p>Project</p>
+                        <select name="targetProject" id="note-project">
+                            <option value="">None</option>
+                        </select>
+                    </div>
+                    <div class="button-row">
+                        <button type="submit">Create</button>
+                        <button type="reset" class="cancel-button">Clear</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="container" id="all-notes">
+            <h3>Filter</h3>
+            <form id="notes-sort">
+                <select id="filter" name="filter">
+                    <option value="all">All</option>
+                    <option value="project">Project</option>
+                    <option value="unassigned">Unassigned</option>
+                </select>
+                <select id="project-filter" name="projectFilter" class="hidden">
+                </select>
+            </form>
+            <li id="notes-list"></li>
+        </div>
+    </div>
+    <div class="logged-out-content">
+        <p>Please log in to view your notes</p>
+    </div>
+</main>
+</body>
+</html>
