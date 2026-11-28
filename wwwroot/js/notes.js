@@ -4,9 +4,18 @@ const noteForm = document.getElementById("new-note");
 const noteEntry = document.getElementById("new-note-content");
 const list = document.getElementById("notes-list");
 
+var projects = [];
+
+AddProjectsToOptions(document.getElementById("note-project"));
+AddProjectsToOptions(document.getElementById("project-filter"));
+
 noteForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const newNote = noteEntry.value.trim();
+    const noteProject = document.getElementById("note-project");
+    const selectedProject = noteProject.value;
+    if (selectedProject == "")
+        selectedProject = null;
 
     if (!newNote) return;
 
@@ -17,21 +26,18 @@ noteForm.addEventListener("submit", async (event) => {
         },
         body: JSON.stringify({
             content: newNote,
-            projectId: null
+            projectId: selectedProject
         })
     });
 
     if (response.ok) {
         noteEntry.value = "";
+        noteProject.value = "";
         await loadNotes();
     } else {
         const error = await response.json();
         console.error("Failed to create note:", response.status, error);
     }
-});
-
-document.getElementById("filter").addEventListener("change", () => {
-    loadNotes();
 });
 
 async function loadNotes()
@@ -106,4 +112,40 @@ list.addEventListener("click", (event) => {
     const noteId = targetItem.dataset.noteId;
 
     deleteNote(noteId);
+});
+
+async function loadUserProjects() {
+    const response = await fetch("/api/projects")
+
+    if (response.ok)
+        projects = await response.json();
+    else {
+        const error = response.text();
+        console.error("Failed to load projects:", response.status, error);
+    }
+}
+
+async function AddProjectsToOptions(optionsField) {
+    await loadUserProjects();
+
+    console.log(projects);
+
+    projects.forEach(project => {
+        newOption = document.createElement("option");
+        newOption.textContent = project.projectName;
+        newOption.value = project.id;
+        optionsField.appendChild(newOption);
+    });
+}
+
+const filter = document.getElementById("filter");
+const projectFilter = document.getElementById("project-filter")
+
+filter.addEventListener("change", () => {
+    projectFilter.classList.toggle("hidden", filter.value != "project");
+    loadNotes();
+});
+
+projectFilter.addEventListener("change", () => {
+    loadNotes();
 });
