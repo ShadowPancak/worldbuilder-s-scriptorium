@@ -57,9 +57,9 @@ async function loadNotes()
    
     const response = await fetch(request);
 
-    if (response.ok) {
+    if (response.ok)
         notes = await response.json();
-    } else {
+    else {
         const error = await response.text();
         console.error("Failed to load notes:", response.status, error);
     }
@@ -95,7 +95,6 @@ async function deleteNote(noteId)
     } else {
         console.error("Failed to delete note:", response.status);
     }
-
 }
 
 list.addEventListener("click", (event) => {

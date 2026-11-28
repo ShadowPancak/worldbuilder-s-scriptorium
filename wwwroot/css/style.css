@@ -107,41 +107,39 @@ h3 {
     display: grid;
     grid-template-columns: 1fr;
     gap: 30px;
-    justify-content: center;
-    align-items: start;
+    place-content: center;
+    place-items: stretch;
 }
 
 
 .card {
+    width: 100%;
+    min-width: 0;
+    height: 400px;
     padding: 10px;
-    height: 425px;
     border: 5px solid rgb(190, 172, 145);
     outline: 0px solid rgb(190, 172, 145);
     outline-offset: -1px;
     border-radius: 20px;
-    align-items: center;
     box-shadow: 0 8px 16px 0 rgba(0, 0, 0 0.5);
     transition: 0.3s;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.card-body {
+    align-content: start;
+}
+
+.card p {
+    overflow-wrap: anywhere;
 }
 
 .card:hover {
     box-shadow: 0 8px 16px 0 rgba(0,0,0,0.8);
     outline-width: 5px;
-}
-
-.new {
-    border-color: green;
-    outline-color: green;
-    text-align: center;
-    align-content: center;
-}
-
-#new-project {
-    font-family: Arial, sans-serif;
-    font-size: 30px;
-    font-weight: bold;
-    text-decoration: none;
-    color: green;
 }
 
 button {
@@ -160,6 +158,11 @@ button {
     color: rgb(56, 56, 56);
 }
 
+.copy-button {
+    background-color: rgb(188, 188, 188);
+    color: rgb(56, 56, 56);
+}
+
 .delete-button {
     background-color: darkred;
 }
@@ -173,6 +176,10 @@ button:hover {
     background-color: rgb(107, 186, 107);
 }
 
+.copy-button:hover {
+    background-color: lightgray;
+}
+
 .cancel-button:hover {
     background-color: lightgray;
 }
@@ -183,6 +190,10 @@ button:hover {
     gap: 25px;
 }
 
+.card-buttons {
+    align-self: flex-end;
+}
+
 .project-img {
     width: 70%;
     display: block;
@@ -191,7 +202,7 @@ button:hover {
 
 .center-container {
     width: 70%;
-    max-width: 800;
+    max-width: 800px;
     margin: 25px auto;
     padding: 25px;
     place-items: center;
@@ -297,6 +308,28 @@ input:focus, textarea:focus {
 
 .note-project-name {
     font-style: italic;
+}
+
+h3 a:hover {
+    color: green;
+    text-decoration: underline;
+}
+
+.new {
+    display: flex;
+    justify-content: center;
+    border-color: green;
+    outline-color: green;
+    text-align: center;
+    align-content: center;
+}
+
+#new-project {
+    font-family: Arial, sans-serif;
+    font-size: 30px;
+    font-weight: bold;
+    text-decoration: none;
+    color: green;
 }
 
 @media (min-width: 800px) {

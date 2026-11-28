@@ -101,14 +101,10 @@ app.MapPost("/api/notes/add", async(CreateNoteRequest request, HttpContext conte
     var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
     if (!long.TryParse(userIdClaim, out long userId))
-    {
         return Results.Unauthorized();
-    }
 
     if (string.IsNullOrWhiteSpace(request.Content))
-    {
         return Results.BadRequest(new { message = "Note content cannot be empty."});
-    }
 
     try {
         var note = await notes.CreateNote(request.Content, userId, request.ProjectId);
@@ -168,6 +164,53 @@ app.MapDelete("/api/notes/delete/{noteId:long}", async(HttpContext context, Note
     }
     catch(Exception) {
         return Results.Problem("An error occured while deleting the note.");
+    }
+}).RequireAuthorization();
+
+app.MapPost("/api/projects/new", async(CreateProjectRequest request, HttpContext context, ProjectService projects) => {
+    var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (!long.TryParse(userIdClaim, out long userId))
+        return Results.Unauthorized();
+
+    if (string.IsNullOrWhiteSpace(request.ProjectName))
+        return Results.BadRequest(new { message = "Project name cannot be empty."});
+
+    try {
+        var project = await projects.CreateProject(request.ProjectName, request.Description, userId);
+        return Results.Created($"/api/projects/{project.Id}", new { project.Id, project.ProjectName, project.UserId, project.Description});
+    }
+    catch (Exception ex) {
+        return Results.Problem(ex.Message);
+    }
+}).RequireAuthorization();
+
+app.MapGet("/api/projects", async(HttpContext context, ProjectService projects) => {
+    var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (!long.TryParse(userIdClaim, out long userId))
+        return Results.Unauthorized();
+
+    var userProjects = await projects.GetProjectsByUser(userId);
+
+    return Results.Ok(userProjects);
+}).RequireAuthorization();
+
+app.MapDelete("/api/projects/delete/{projectId:long}", async(HttpContext context, ProjectService projects, long projectId) => {
+    var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (!long.TryParse(userIdClaim, out long userId))
+        return Results.Unauthorized();
+
+    try {
+        bool deleted = await projects.DeleteProject(projectId, userId);
+
+        if (!deleted)
+            return Results.NotFound();
+
+        return Results.NoContent();
+    } catch(Exception) {
+        return Results.Problem("An error occured while deleting the project.");
     }
 }).RequireAuthorization();
 

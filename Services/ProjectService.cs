@@ -11,4 +11,82 @@ public class ProjectService
     {
         _db = db;
     }
+
+    public async Task<Project> CreateProject(string name, string? desc, long userId)
+    {
+        var project = new Project
+        {
+            ProjectName = name,
+            Description = desc,
+            UserId = userId,
+        };
+
+        const string sql = """
+            INSERT INTO "Projects" (project_name, description, user_id)
+            VALUES (@name, @desc, @userId)
+            RETURNING id;
+            """;
+
+        await using var command = _db.CreateCommand(sql);
+
+        command.Parameters.AddWithValue("name", project.ProjectName);
+        var descriptionParameter = command.Parameters.Add("desc", NpgsqlTypes.NpgsqlDbType.Varchar);
+        descriptionParameter.Value = (object?)project.Description ?? DBNull.Value;
+        command.Parameters.AddWithValue("userId", project.UserId);
+
+        project.Id = (long)(await command.ExecuteScalarAsync()!);
+
+        return project;
+    }
+
+    public async Task<bool> DeleteProject(long projectId, long userId)
+    {
+        const string sql = """
+            DELETE FROM "Projects"
+            WHERE Id = @projectId AND user_id = @userId;
+            """;
+
+        await using var command = _db.CreateCommand(sql);
+
+        command.Parameters.AddWithValue("projectId", projectId);
+        command.Parameters.AddWithValue("userId", userId);
+
+        int rowsAffected = await command.ExecuteNonQueryAsync();
+
+        return rowsAffected > 0;
+    }
+
+    public async Task<List<Project>> GetProjectsByUser(long userId)
+    {
+        const string sql = """
+            SELECT id, project_name, description, user_id
+            FROM "Projects"
+            WHERE user_id = @userId
+            ORDER BY created_at DESC;
+            """;
+
+        await using var command = _db.CreateCommand(sql);
+        command.Parameters.AddWithValue("userId", userId);
+
+        return await ReadProjects(command);
+    }
+
+    private static async Task<List<Project>> ReadProjects(NpgsqlCommand command)
+    {
+        await using var reader = await command.ExecuteReaderAsync();
+
+        var projects = new List<Project>();
+
+        while (await reader.ReadAsync())
+        {
+            projects.Add(new Project
+            {
+                Id = reader.GetInt64(0),
+                ProjectName = reader.GetString(1),
+                Description = reader.IsDBNull(2) ? null : reader.GetString(2),
+                UserId = reader.GetInt64(3)
+            });
+        }
+        return projects;
+    }
 }
