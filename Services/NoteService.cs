@@ -119,4 +119,21 @@ public class NoteService
         }
         return notes;
     }
+
+    public async Task<bool> DeleteNote(long noteId, long userId)
+    {
+        const string sql = """
+            DELETE FROM "Notes"
+            WHERE Id = @noteId AND user_id = @userId;
+            """;
+
+        await using var command = _db.CreateCommand(sql);
+
+        command.Parameters.AddWithValue("noteId", noteId);
+        command.Parameters.AddWithValue("userId", userId);
+
+        int rowsAffected = await command.ExecuteNonQueryAsync();
+
+        return rowsAffected > 0;
+    }
 }

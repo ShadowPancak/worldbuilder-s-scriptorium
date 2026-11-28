@@ -152,4 +152,23 @@ app.MapGet("/api/projects/{projectId:long}/notes", async(HttpContext context, No
     return Results.Ok(projectNotes);
 }).RequireAuthorization();
 
+app.MapDelete("/api/notes/delete/{noteId:long}", async(HttpContext context, NoteService notes, long noteId) => {
+    var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (!long.TryParse(userIdClaim, out long userId))
+        return Results.Unauthorized();
+
+    try {
+        bool deleted = await notes.DeleteNote(noteId, userId);
+
+        if (!deleted)
+            return Results.NotFound();
+
+        return Results.NoContent();
+    }
+    catch(Exception) {
+        return Results.Problem("An error occured while deleting the note.");
+    }
+}).RequireAuthorization();
+
 app.Run();

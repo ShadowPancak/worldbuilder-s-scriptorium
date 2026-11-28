@@ -160,6 +160,14 @@ button {
     color: rgb(56, 56, 56);
 }
 
+.delete-button {
+    background-color: darkred;
+}
+
+.delete-button:hover {
+    background-color: red;
+}
+
 button:hover {
     cursor: pointer;
     background-color: rgb(107, 186, 107);
@@ -272,6 +280,23 @@ input:focus, textarea:focus {
 .logged-in-content.hidden,
 .logged-out-content.hidden {
     display: none !important;
+}
+
+.note-group {
+    list-style: none;
+    background-color: rgb(239, 228, 205);
+    border-radius: 20px;
+    padding: 0px 10px;
+    margin: 10px;
+    display: flex;
+    flex-direction: row;
+    gap: 20px;
+    align-content: center;
+    justify-content: space-between;
+}
+
+.note-project-name {
+    font-style: italic;
 }
 
 @media (min-width: 800px) {
