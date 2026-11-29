@@ -13,7 +13,7 @@ noteForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const newNote = noteEntry.value.trim();
     const noteProject = document.getElementById("note-project");
-    const selectedProject = noteProject.value;
+    let selectedProject = noteProject.value;
     if (selectedProject == "")
         selectedProject = null;
 
@@ -78,12 +78,19 @@ async function loadNotes()
 
         const text = document.createElement("p");
         text.textContent = note.content;
+        item.appendChild(text);
+
+        const projectLink = document.createElement("a");
+        if (note.projectId != null) {
+            projectLink.href = `/project.html?id=${note.projectId}`;
+            projectLink.textContent = note.projectName;
+        }
+        projectLink.classList.add("project-tag");
+        item.appendChild(projectLink);
 
         const deleteButton = document.createElement("button");
         deleteButton.classList.add("delete-button");
         deleteButton.textContent = "Delete";
-
-        item.appendChild(text);
         item.appendChild(deleteButton);
 
         list.appendChild(item);
@@ -127,8 +134,6 @@ async function loadUserProjects() {
 
 async function AddProjectsToOptions(optionsField) {
     await loadUserProjects();
-
-    console.log(projects);
 
     projects.forEach(project => {
         newOption = document.createElement("option");

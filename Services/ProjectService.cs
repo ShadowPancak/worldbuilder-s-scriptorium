@@ -21,22 +21,47 @@ public class ProjectService
             UserId = userId,
         };
 
-        const string sql = """
-            INSERT INTO "Projects" (project_name, description, user_id)
-            VALUES (@name, @desc, @userId)
-            RETURNING id;
-            """;
+        await using var connection = await _db.OpenConnectionAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
 
-        await using var command = _db.CreateCommand(sql);
+        try
+        {
+            const string projectSql = """
+                INSERT INTO "Projects" (project_name, description, user_id)
+                VALUES (@name, @desc, @userId)
+                RETURNING id;
+                """;
 
-        command.Parameters.AddWithValue("name", project.ProjectName);
-        var descriptionParameter = command.Parameters.Add("desc", NpgsqlTypes.NpgsqlDbType.Varchar);
-        descriptionParameter.Value = (object?)project.Description ?? DBNull.Value;
-        command.Parameters.AddWithValue("userId", project.UserId);
+            await using var projectCommand = new NpgsqlCommand(projectSql, connection, transaction);
 
-        project.Id = (long)(await command.ExecuteScalarAsync()!);
+            projectCommand.Parameters.AddWithValue("name", project.ProjectName);
+            var descriptionParameter = projectCommand.Parameters.Add("desc", NpgsqlTypes.NpgsqlDbType.Varchar);
+            descriptionParameter.Value = (object?)project.Description ?? DBNull.Value;
+            projectCommand.Parameters.AddWithValue("userId", project.UserId);
 
-        return project;
+            project.Id = (long)(await projectCommand.ExecuteScalarAsync()!);
+
+            const string groupSql = """
+                INSERT INTO "Groups" (group_name, parent_group_id, project_id, is_default)
+                VALUES (@groupName, NULL, @projectId, TRUE)
+                """;
+
+            await using var groupCommand = new NpgsqlCommand(groupSql, connection, transaction);
+
+            groupCommand.Parameters.AddWithValue("groupName", project.ProjectName);
+            groupCommand.Parameters.AddWithValue("projectId", project.Id);
+
+            await groupCommand.ExecuteNonQueryAsync();
+
+            await transaction.CommitAsync();
+
+            return project;
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
     }
 
     public async Task<bool> DeleteProject(long projectId, long userId)

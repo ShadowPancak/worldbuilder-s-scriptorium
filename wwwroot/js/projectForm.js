@@ -24,7 +24,7 @@ projectForm.addEventListener("submit", async (event) => {
         if (response.ok) {
             window.location.href = "/";
         } else {
-            const error = await response.json();
+            const error = await response.text();
             console.error("Failed to create project:", response.status, error);
         }
     }

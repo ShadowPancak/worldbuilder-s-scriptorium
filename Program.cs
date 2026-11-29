@@ -13,6 +13,8 @@ builder.Services.AddSingleton<Npgsql.NpgsqlDataSource>(_ => Npgsql.NpgsqlDataSou
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<NoteService>();
 builder.Services.AddScoped<ProjectService>();
+builder.Services.AddScoped<GroupService>();
+builder.Services.AddScoped<EntryService>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {
     options.Cookie.Name = "WorldbuilderScriptorium.Auth";
@@ -211,6 +213,21 @@ app.MapDelete("/api/projects/delete/{projectId:long}", async(HttpContext context
         return Results.NoContent();
     } catch(Exception) {
         return Results.Problem("An error occured while deleting the project.");
+    }
+}).RequireAuthorization();
+
+app.MapPost("/api/projects/{projectId:long}/groups/add", async(CreateGroupRequest request, HttpContext context, GroupService groups, long projectId) => {
+    var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (!long.TryParse(userIdClaim, out long userId))
+        return Results.Unauthorized();
+
+    try {
+        var group = await groups.CreateGroup(request.GroupName, userId, request.ProjectId, request.ParentGroupId);
+        return Results.Created($"/api/projects/{projectId}/groups/{group.Id}", new { group.Id, group.GroupName, group.ParentGroupId, group.ProjectId});
+    }
+    catch (Exception ex) {
+        return Results.Problem(ex.Message);
     }
 }).RequireAuthorization();
 

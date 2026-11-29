@@ -42,9 +42,10 @@ public class NoteService
     public async Task<List<Note>> GetNotesByUser(long userId)
     {
         const string sql = """
-            SELECT id, content, user_id, project_id
-            FROM "Notes"
-            WHERE user_id = @userId;
+            SELECT n.id, n.content, n.user_id, n.project_id, p.project_name
+            FROM "Notes" n LEFT JOIN "Projects" p ON
+            n.project_id = p.id
+            WHERE n.user_id = @userId;
             """;
 
         await using var command = _db.CreateCommand(sql);
@@ -56,9 +57,10 @@ public class NoteService
     public async Task<List<Note>> GetUnassignedNotesByUser(long userId)
     {
         const string sql = """
-            SELECT id, content, user_id, project_id
-            FROM "Notes"
-            WHERE user_id = @userId AND project_id IS NULL;
+            SELECT n.id, n.content, n.user_id, n.project_id, p.project_name
+            FROM "Notes" n LEFT JOIN "Projects" p
+            ON n.project_id = p.id
+            WHERE n.user_id = @userId AND n.project_id IS NULL;
             """;
 
         await using var command = _db.CreateCommand(sql);
@@ -69,34 +71,16 @@ public class NoteService
 
     public async Task<List<Note>> GetNotesByProject(long projectId, long userId)
     {
-        const string ownershipSql = """
-            SELECT EXISTS (
-            SELECT 1
-            FROM "Projects"
-            WHERE id = @projectId
-              AND user_id = @userId
-            );
-            """;
-
-        await using var ownershipCommand = _db.CreateCommand(ownershipSql);
-        ownershipCommand.Parameters.AddWithValue("projectId", projectId);
-        ownershipCommand.Parameters.AddWithValue("userId", userId);
-
-        bool ownsProject = (bool)(await ownershipCommand.ExecuteScalarAsync())!;
-
-        if (!ownsProject)
-        {
-            return null;
-        }
-
         const string sql = """
-            SELECT id, content, user_id, project_id
-            FROM "Notes"
-            WHERE project_id = @projectId;
+            SELECT n.id, n.content, n.user_id, n.project_id, p.project_name
+            FROM "Notes" n LEFT JOIN "Projects" p
+            ON n.project_id = p.id
+            WHERE n.user_id = @userId AND n.project_id = @projectId;
             """;
 
         await using var command = _db.CreateCommand(sql);
         command.Parameters.AddWithValue("projectId", projectId);
+        command.Parameters.AddWithValue("userId", userId);
 
         return await ReadNotes(command);
     }
@@ -114,7 +98,8 @@ public class NoteService
                 Id = reader.GetInt64(0),
                 Content = reader.GetString(1),
                 UserId = reader.GetInt64(2),
-                ProjectId = reader.IsDBNull(3) ? null : reader.GetInt64(3)
+                ProjectId = reader.IsDBNull(3) ? null : reader.GetInt64(3),
+                ProjectName = reader.IsDBNull(4) ? null : reader.GetString(4)
             });
         }
         return notes;
