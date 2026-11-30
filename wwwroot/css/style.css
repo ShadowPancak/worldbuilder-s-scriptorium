@@ -411,6 +411,18 @@ hr {
     background-color: rgb(188, 188, 188);
 }
 
+.draggable {
+    cursor: grab;
+}
+
+.draggable.dragging {
+    opacity: 0.5;
+}
+
+.draggable.drag-over {
+    outline: 2p solid green;
+}
+
 @media (min-width: 800px) {
     .menu {
         flex-direction: row;

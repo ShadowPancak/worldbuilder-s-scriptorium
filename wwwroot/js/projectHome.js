@@ -5,6 +5,8 @@ const projectId = params.get("id");
 const projectTitle = document.getElementById("project-title");
 const projectOverview = document.getElementById("project-overview");
 
+let groups = [];
+
 loadContent();
 
 async function getProject() {
@@ -26,7 +28,7 @@ async function loadContent() {
     projectTitle.textContent = project.projectName;
     projectOverview.textContent = project.description;
 
-    let groups = [];
+    groups = [];
 
     const groupsResponse = await fetch(`/api/projects/${projectId}/groups`);
 
@@ -54,12 +56,17 @@ async function loadContent() {
     pagesList.replaceChildren();
     notesList.replaceChildren();
 
-    groups.forEach(group => {
+    const sortedGroups = sortGroups(groups);
+
+    sortedGroups.forEach(group => {
         const groupDepth = getGroupDepth(group, groups);
 
         const item = document.createElement("li");
         item.dataset.groupId = group.id;
-        item.classList.add("list-group");
+        item.dataset.parentGroupId = group.parentGroupId;
+        if (item.dataset.parentGroupId !== null)
+            item.draggable = true;
+        item.classList.add("list-group", "draggable");
         item.style.setProperty("--depth", groupDepth);
 
         const groupName = document.createElement("a");
@@ -227,6 +234,122 @@ async function addGroup() {
     }
 }
 
+let draggedGroupId = null;
+
+const list = document.getElementById("pages-list")
+
+list.addEventListener("dragstart", (event) => {
+    const group = event.target.closest("li.list-group");
+
+    if (!group) return;
+
+    if (group.dataset.parentGroupId === null) {
+        event.preventDefault();
+        return;
+    }
+
+    draggedGroupId = group.dataset.groupId;
+
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", draggedGroupId);
+
+    group.classList.add("dragging");
+});
+
+list.addEventListener("dragover", (event) => {
+    const targetGroup = event.target.closest("li.list-group");
+
+    if (!targetGroup || !list.contains(targetGroup)) return;
+
+    const targetId = targetGroup.dataset.groupId;
+
+    if (!canMoveGroup(draggedGroupId, targetId)) return;
+
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+
+    targetGroup.classList.add("drop-over");
+});
+
+list.addEventListener("dragleave", (event) => {
+    const targetGroup = event.target.closest("li.list-group");
+
+    if (targetGroup && !targetGroup.contains(event.relatedTarget)) {
+        targetGroup.classList.remove("drag-over");
+    }
+});
+
+list.addEventListener("drop", async (event) => {
+    event.preventDefault();
+
+    const targetGroup = event.target.closest("li.list-group");
+
+    if (!targetGroup || !pagesList.contains(targetGroup)) return;
+
+    const newParentId = targetGroup.dataset.groupId;
+
+    targetGroup.classList.remove("drag-over");
+
+    if (!canMoveGroup(draggedGroupId, newParentId)) return;
+
+    await moveGroup(draggedGroupId, newParentId);
+});
+
+list.addEventListener("dragend", (event) => {
+    draggedGroupId = null;
+
+    document.querySelectorAll(".dragging, .drag-over").forEach(element => {
+        element.classList.remove("dragging", "drag-over");
+    });
+});
+
+async function moveGroup(groupId, newParentId) {
+    try {
+        const response = await fetch(`api/projects/${projectId}/groups/set`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                groupId: groupId,
+                newParentId: newParentId
+            })
+        });
+
+        if (!response.ok)
+            throw new Error(`HTTP ${response.status}`);
+
+        await loadContent();
+    } catch(error) {
+        console.error("Failed to move group:", error);
+    }
+}
+
+function canMoveGroup(groupId, newParentId) {
+    if (!groupId || !newParentId) return false;
+
+    if (groupId == newParentId) return false;
+
+    const descendants = getDescendants(groupId);
+
+    if (descendants.includes(newParentId)) return false;
+
+    return true;
+}
+
+function getDescendants(groupId) {
+    const children = groups.filter(g => g.parentGroupId === groupId);
+
+    let descendants = [];
+
+    for (const child of children) {
+        descendants.push(child.id);
+        descendants.push(...getDescendants(child.id));
+    }
+
+    return descendants;
+}
+
 function getGroupDepth(group, groups) {
     let depth = 0;
     let parentId = group.parentGroupId;
@@ -241,4 +364,26 @@ function getGroupDepth(group, groups) {
         parentId = parent.parentGroupId;
     }
     return depth;
+}
+
+function sortGroups(groups) {
+    const sortedGroups = [];
+
+    const root = groups.find(group => group.parentGroupId === null);
+
+    if (!root) return sortedGroups;
+
+    function addChildren(parentId) {
+        const children = groups.filter(group => group.parentGroupId === parentId);
+
+        for (const child of children) {
+            sortedGroups.push(child);
+            addChildren(child.id);
+        }
+    }
+
+    sortedGroups.push(root);
+    addChildren(root.id);
+
+    return sortedGroups;
 }
