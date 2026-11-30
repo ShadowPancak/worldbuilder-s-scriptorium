@@ -10,7 +10,7 @@ async function loadProjects() {
     if (response.ok)
         projects = await response.json();
     else {
-        const error = response.text();
+        const error = response.error();
         console.error("Failed to load projects:", response.status, error);
     }
 

@@ -64,6 +64,24 @@ public class ProjectService
         }
     }
 
+    public async Task<Project?> GetProject(long projectId, long userId)
+    {
+        const string sql = """
+            SELECT id, project_name, description, user_id
+            FROM "Projects"
+            WHERE user_id = @userId AND id = @projectId;
+            """;
+
+        await using var command = _db.CreateCommand(sql);
+
+        command.Parameters.AddWithValue("projectId", projectId);
+        command.Parameters.AddWithValue("userId", userId);
+
+        var projects =  await ReadProjects(command);
+
+        return projects.FirstOrDefault();
+    }
+
     public async Task<bool> DeleteProject(long projectId, long userId)
     {
         const string sql = """

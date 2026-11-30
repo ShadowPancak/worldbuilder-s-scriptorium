@@ -249,8 +249,8 @@ public class GroupService
 
     public async Task<bool> DeleteGroup(long groupId, long projectId)
     {
-        var root = GetGroupRoot(groupId);
-        if (root.Id != projectId) return false;
+        var root = await GetGroupRoot(groupId);
+        if (root == null || root.ProjectId != projectId) return false;
 
         string sql = """
             DELETE FROM "Groups"
@@ -258,6 +258,26 @@ public class GroupService
             """;
         
         await using var command = _db.CreateCommand(sql);
+        command.Parameters.AddWithValue("groupId", groupId);
+
+        int rowsAffected = await command.ExecuteNonQueryAsync();
+
+        return rowsAffected > 0;
+    }
+
+    public async Task<bool> RenameGroup(long groupId, long projectId, string newName)
+    {
+        var root = await GetGroupRoot(groupId);
+        if (root == null || root.ProjectId != projectId) return false;
+
+        string sql = """
+            UPDATE "Groups"
+            SET group_name = @newName
+            WHERE id = @groupId;
+            """;
+
+        await using var command = _db.CreateCommand(sql);
+        command.Parameters.AddWithValue("newName", newName);
         command.Parameters.AddWithValue("groupId", groupId);
 
         int rowsAffected = await command.ExecuteNonQueryAsync();

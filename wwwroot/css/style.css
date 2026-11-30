@@ -23,7 +23,7 @@ body {
     gap: 8px;
 }
 
-nav a {
+.menu a {
     outline: 3px solid rgb(190, 172, 145);
     margin: 10px;
     outline-offset: 5px;
@@ -33,11 +33,11 @@ nav a {
     transition: 0.3s;
 }
 
-nav a.selected {
+.menu a.selected {
     outline-color: black;
 }
 
-nav a:hover {
+.menu a:hover {
     outline-color: rgb(56, 56, 56);
 }
 
@@ -338,6 +338,77 @@ h3 a:hover {
     font-weight: bold;
     text-decoration: none;
     color: green;
+}
+
+.project-container {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+}
+
+.project-main {
+    margin: 50px;
+    margin-left: 200px;
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.project-side-panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    background-color: rgb(190, 172, 145);
+    border-top-left-radius: 10px;
+    border-bottom-left-radius: 10px;
+    padding: 10px;
+}
+
+hr {
+    background-color: black;
+    width: 1px;
+    height: 100%;
+    border-width: 0px;
+    margin: 2px;
+    justify-self: center;
+}
+
+#pages-list, #notes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.list-group {
+    padding-left: calc(var(--depth) * 24px);
+    margin: 0px;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.list-buttons {
+    display: flex;
+    flex-direction: row;
+    justify-content: right;
+    align-items: center;
+    gap: 2px;
+}
+
+.edit-button, .create-entry-button {
+    width: 20px;
+    height: 20px;
+    padding: 0px;
+    margin: 2px;
+    border-radius: 9px;
+    font-weight: bold;
+    flex-shrink: 0;
+}
+
+.edit-button {
+    background-color: gray;
+}
+
+.edit-button:hover {
+    background-color: rgb(188, 188, 188);
 }
 
 @media (min-width: 800px) {

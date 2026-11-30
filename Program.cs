@@ -204,6 +204,17 @@ app.MapGet("/api/projects", async(HttpContext context, ProjectService projects) 
     return Results.Ok(userProjects);
 }).RequireAuthorization();
 
+app.MapGet("/api/projects/{projectId:long}", async(HttpContext context, ProjectService projects, long projectId) => {
+    var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (!long.TryParse(userIdClaim, out long userId))
+        return Results.Unauthorized();
+
+    var project = await projects.GetProject(projectId, userId);
+
+    return Results.Ok(project);
+}).RequireAuthorization();
+
 app.MapDelete("/api/projects/delete/{projectId:long}", async(HttpContext context, ProjectService projects, long projectId) => {
     var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
@@ -299,6 +310,42 @@ app.MapDelete("/api/projects/{projectId:long}/groups/delete/{groupId:long}", asy
     catch(Exception) {
         return Results.Problem("An error occured while deleting the group.");
     }
+}).RequireAuthorization();
+
+app.MapPut("/api/projects/{projectId:long}/groups/rename/", async(RenameGroupRequest request, HttpContext context, ProjectService projects, GroupService groups, long projectId) => {
+    var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (!long.TryParse(userIdClaim, out long userId))
+        return Results.Unauthorized();
+
+    if (!await projects.UserOwnsProject(projectId, userId))
+        return Results.NotFound();
+
+    try {
+        bool updated = await groups.RenameGroup(request.GroupId, projectId, request.GroupName);
+
+        if (!updated)
+            return Results.NotFound();
+
+        return Results.NoContent();
+    }
+    catch(Exception) {
+        return Results.Problem("An error occured while renaming the group.");
+    }
+}).RequireAuthorization();
+
+app.MapGet("/api/projects/{projectId:long}/groups/head", async(HttpContext context, ProjectService projects, GroupService groups, long projectId) => {
+    var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (!long.TryParse(userIdClaim, out long userId))
+        return Results.Unauthorized();
+
+    if (!await projects.UserOwnsProject(projectId, userId))
+        return Results.NotFound();
+
+    Group group = await groups.GetProjectHead(projectId);
+
+    return Results.Ok(group);
 }).RequireAuthorization();
 
 app.Run();
