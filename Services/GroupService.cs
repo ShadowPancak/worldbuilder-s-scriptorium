@@ -12,30 +12,18 @@ public class GroupService
         _db = db;
     }
 
-    public async Task<Group> CreateGroup(string groupName, long userId, long? projectId, long? parentGroupId)
+    public async Task<Group> CreateGroup(string groupName, long parentGroupId)
     {
-        bool isHead = parentGroupId == null;
-
         var group = new Group
         {
             GroupName = groupName,
-            ProjectId = projectId,
-            ParentGroupId = null,
+            ParentGroupId = parentGroupId,
+            ProjectId = null,
         };
-
-        if (isHead)
-        {
-            group.ProjectId = null;
-            group.ParentGroupId = parentGroupId;
-
-            projectId = null;
-        }
-        else
-            parentGroupId = null;
 
         const string sql = """
             INSERT INTO "Groups" (group_name, project_id, parent_group_id)
-            VALUES (@groupName, @projectId, @parent_group_id)
+            VALUES (@groupName, @projectId, @parentGroupId)
             RETURNING id;
             """;
 
@@ -44,10 +32,9 @@ public class GroupService
         command.Parameters.AddWithValue("groupName", group.GroupName);
         var projectIdParameter = command.Parameters.Add("projectId", NpgsqlTypes.NpgsqlDbType.Bigint);
         projectIdParameter.Value = (object)group.ProjectId ?? DBNull.Value;
-        var parentGroupIdParameter = command.Parameters.Add("parentGroupId", NpgsqlTypes.NpgsqlDbType.Bigint);
-        parentGroupIdParameter.Value = (object)group.ParentGroupId ?? DBNull.Value;
+        command.Parameters.AddWithValue("parentGroupId", group.ParentGroupId);
         
-        group.Id = (long)(await command.ExecuteScalarAsync()!);
+        group.Id = (long)(await command.ExecuteScalarAsync())!;
 
         return group;
     }
@@ -135,7 +122,7 @@ public class GroupService
 
         var groups = await ReadGroups(command);
 
-        return groupList.FirstOrDefault();
+        return groups.FirstOrDefault();
     }
 
     public async Task<Group?> GetGroupRoot(long groupId)
@@ -150,7 +137,7 @@ public class GroupService
 
                 SELECT g.id, g.group_name, g.parent_group_id, g.project_id
                 FROM "Groups" g INNER JOIN GroupAncestors ga
-                ON g.id = ga.parent_id
+                ON g.id = ga.parent_group_id
             )
             SELECT id, group_name, parent_group_id, project_id
             FROM GroupAncestors
@@ -163,6 +150,34 @@ public class GroupService
         var groups = await ReadGroups(command);
 
         return groups.FirstOrDefault();
+    }
+
+    public async Task<Group?> GetProjectHead(long projectId)
+    {
+        const string sql = """
+            SELECT id, group_name, parent_group_id, project_id
+            FROM "Groups"
+            WHERE project_id = @projectId;
+            """;
+
+        await using var command = _db.CreateCommand(sql);
+        command.Parameters.AddWithValue("projectId", projectId);
+
+        var groups = await ReadGroups(command);
+
+        return groups.FirstOrDefault();
+    }
+
+    public async Task<List<Group>> GetProjectGroups(long projectId)
+    {
+        Group? head = await GetProjectHead(projectId);
+
+        if (head == null) return [];
+
+        var groups = await GetGroupDescendants(head.Id);
+        groups.Insert(0, head);
+
+        return groups;
     }
 
     private static async Task<List<Group>> ReadGroups(NpgsqlCommand command)
@@ -186,18 +201,20 @@ public class GroupService
 
     public async Task<bool> SetParent(long groupId, long newParentId)
     {
-        List<Group> ancestors = GetGroupAncestors(newParentId);
+        if (groupId == newParentId) return false;
+        
+        List<Group> ancestors = await GetGroupAncestors(newParentId);
 
-        bool createsCycle = ancestors.Any(group => group.Id = groupId);
+        bool createsCycle = ancestors.Any(group => group.Id == groupId);
 
-        if (createsCycle || !await GroupExists(newParentId)) return false;
+        if (createsCycle) return false;
 
         Group? groupRoot = await GetGroupRoot(groupId);
         Group? newParentRoot = await GetGroupRoot(newParentId);
 
         if (groupRoot == null || newParentRoot == null) return false;
 
-        if (groupRoot != newParentRoot) return false;
+        if (groupRoot.Id != newParentRoot.Id) return false;
 
         const string sql = """
             UPDATE "Groups"
@@ -220,7 +237,7 @@ public class GroupService
             SELECT EXISTS(
                 SELECT 1
                 FROM "Groups"
-                WHERE id = @group_id
+                WHERE id = @groupId
             );
             """;
 
@@ -228,5 +245,23 @@ public class GroupService
         command.Parameters.AddWithValue("groupId", groupId);
 
         return (bool)(await command.ExecuteScalarAsync());
+    }
+
+    public async Task<bool> DeleteGroup(long groupId, long projectId)
+    {
+        var root = GetGroupRoot(groupId);
+        if (root.Id != projectId) return false;
+
+        string sql = """
+            DELETE FROM "Groups"
+            WHERE id = @groupId AND parent_group_id IS NOT NULL;
+            """;
+        
+        await using var command = _db.CreateCommand(sql);
+        command.Parameters.AddWithValue("groupId", groupId);
+
+        int rowsAffected = await command.ExecuteNonQueryAsync();
+
+        return rowsAffected > 0;
     }
 }

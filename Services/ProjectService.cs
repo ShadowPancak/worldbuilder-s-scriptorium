@@ -68,7 +68,7 @@ public class ProjectService
     {
         const string sql = """
             DELETE FROM "Projects"
-            WHERE Id = @projectId AND user_id = @userId;
+            WHERE Id = @projectId AND UserId = @userId;
             """;
 
         await using var command = _db.CreateCommand(sql);
@@ -113,5 +113,22 @@ public class ProjectService
             });
         }
         return projects;
+    }
+
+    public async Task<bool> UserOwnsProject(long projectId, long userId)
+    {
+        const string sql = """
+            SELECT EXISTS(
+                SELECT 1
+                FROM "Projects"
+                WHERE id = @projectId AND user_id = @userId
+            );
+            """;
+
+        await using var command = _db.CreateCommand(sql);
+        command.Parameters.AddWithValue("projectId", projectId);
+        command.Parameters.AddWithValue("userId", userId);
+
+        return (bool)(await command.ExecuteScalarAsync())!;
     }
 }

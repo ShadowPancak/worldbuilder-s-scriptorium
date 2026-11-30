@@ -109,7 +109,7 @@ public class NoteService
     {
         const string sql = """
             DELETE FROM "Notes"
-            WHERE Id = @noteId AND user_id = @userId;
+            WHERE Id = @noteId AND UserId = @userId;
             """;
 
         await using var command = _db.CreateCommand(sql);
@@ -120,5 +120,23 @@ public class NoteService
         int rowsAffected = await command.ExecuteNonQueryAsync();
 
         return rowsAffected > 0;
+    }
+
+    public async Task<bool> UserOwnsNote(long noteId, long userId)
+    {
+        const string sql = """
+            SELECT EXISTS(
+                SELECT 1
+                FROM "Notes"
+                WHERE note_id = @noteId AND user_id = @userId
+            );
+            """;
+
+        await using var command = _db.CreateCommand(sql);
+
+        command.Parameters.AddWithValue("noteId", noteId);
+        command.Parameters.AddWithValue("userId", userId);
+
+        return (bool)(await command.ExecuteScalarAsync());
     }
 }

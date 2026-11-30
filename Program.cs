@@ -99,7 +99,7 @@ app.MapGet("/api/auth/me", (HttpContext context) => {
     });
 });
 
-app.MapPost("/api/notes/add", async(CreateNoteRequest request, HttpContext context, NoteService notes) => {
+app.MapPost("/api/notes/add", async(CreateNoteRequest request, HttpContext context, ProjectService projects, NoteService notes) => {
     var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
     if (!long.TryParse(userIdClaim, out long userId))
@@ -107,6 +107,9 @@ app.MapPost("/api/notes/add", async(CreateNoteRequest request, HttpContext conte
 
     if (string.IsNullOrWhiteSpace(request.Content))
         return Results.BadRequest(new { message = "Note content cannot be empty."});
+
+    if (request.ProjectId != null && !await projects.UserOwnsProject(request.ProjectId.Value, userId))
+        return Results.Unauthorized();
 
     try {
         var note = await notes.CreateNote(request.Content, userId, request.ProjectId);
@@ -139,11 +142,14 @@ app.MapGet("/api/notes/unassigned", async(HttpContext context, NoteService notes
     return Results.Ok(userNotes);
 }).RequireAuthorization();
 
-app.MapGet("/api/projects/{projectId:long}/notes", async(HttpContext context, NoteService notes, long projectId) => {
+app.MapGet("/api/projects/{projectId:long}/notes", async(HttpContext context, ProjectService projects, NoteService notes, long projectId) => {
     var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
     if (!long.TryParse(userIdClaim, out long userId))
         return Results.Unauthorized();
+
+    if (!await projects.UserOwnsProject(projectId, userId))
+        return Results.NotFound();
 
     var projectNotes = await notes.GetNotesByProject(projectId, userId);
 
@@ -204,6 +210,9 @@ app.MapDelete("/api/projects/delete/{projectId:long}", async(HttpContext context
     if (!long.TryParse(userIdClaim, out long userId))
         return Results.Unauthorized();
 
+    if (!await projects.UserOwnsProject(projectId, userId))
+        return Results.NotFound();
+
     try {
         bool deleted = await projects.DeleteProject(projectId, userId);
 
@@ -216,18 +225,79 @@ app.MapDelete("/api/projects/delete/{projectId:long}", async(HttpContext context
     }
 }).RequireAuthorization();
 
-app.MapPost("/api/projects/{projectId:long}/groups/add", async(CreateGroupRequest request, HttpContext context, GroupService groups, long projectId) => {
+app.MapPost("/api/projects/{projectId:long}/groups/add", async(CreateGroupRequest request, HttpContext context, ProjectService projects, GroupService groups, long projectId) => {
     var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
     if (!long.TryParse(userIdClaim, out long userId))
         return Results.Unauthorized();
 
+    if (!await projects.UserOwnsProject(projectId, userId))
+        return Results.NotFound();
+
     try {
-        var group = await groups.CreateGroup(request.GroupName, userId, request.ProjectId, request.ParentGroupId);
+        var group = await groups.CreateGroup(request.GroupName, request.ParentGroupId.Value);
         return Results.Created($"/api/projects/{projectId}/groups/{group.Id}", new { group.Id, group.GroupName, group.ParentGroupId, group.ProjectId});
     }
     catch (Exception ex) {
         return Results.Problem(ex.Message);
+    }
+}).RequireAuthorization();
+
+app.MapGet("/api/projects/{projectId:long}/groups", async(HttpContext context, ProjectService projects, GroupService groups, long projectId) => {
+    var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (!long.TryParse(userIdClaim, out long userId))
+        return Results.Unauthorized();
+
+    if (!await projects.UserOwnsProject(projectId, userId))
+        return Results.NotFound();
+
+    var projectGroups = await groups.GetProjectGroups(projectId);
+
+    return Results.Ok(projectGroups);
+}).RequireAuthorization();
+
+app.MapPost("/api/projects/{projectId:long}/groups/set", async(ReassignGroupRequest request, HttpContext context, ProjectService projects, GroupService groups, long projectId) => {
+    var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (!long.TryParse(userIdClaim, out long userId))
+        return Results.Unauthorized();
+
+    if (!await projects.UserOwnsProject(projectId, userId))
+        return Results.NotFound();
+
+    try {
+        bool moved = await groups.SetParent(request.GroupId, request.NewParentId);
+
+        if (!moved)
+            return Results.NotFound();
+
+        return Results.NoContent();
+    }
+    catch(Exception) {
+        return Results.Problem("An error occured while moving the group.");
+    }
+}).RequireAuthorization();
+
+app.MapDelete("/api/projects/{projectId:long}/groups/delete/{groupId:long}", async(HttpContext context, ProjectService projects, GroupService groups, long projectId, long groupId) => {
+    var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (!long.TryParse(userIdClaim, out long userId))
+        return Results.Unauthorized();
+
+    if (!await projects.UserOwnsProject(projectId, userId))
+        return Results.NotFound();
+    
+    try {
+        bool deleted = await groups.DeleteGroup(groupId, projectId);
+
+        if (!deleted)
+            return Results.NotFound();
+        
+        return Results.NoContent();
+    }
+    catch(Exception) {
+        return Results.Problem("An error occured while deleting the group.");
     }
 }).RequireAuthorization();
 
