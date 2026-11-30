@@ -78,6 +78,7 @@ async function loadContent() {
 
         const editButton = document.createElement("button");
         const addEntryButton = document.createElement("button");
+        const deleteGroupButton = document.createElement("button");
 
         const buttonRow = document.createElement("div");
         buttonRow.classList.add("list-buttons");
@@ -89,6 +90,12 @@ async function loadContent() {
         addEntryButton.classList.add("create-entry-button");
         addEntryButton.textContent = "+";
         buttonRow.appendChild(addEntryButton);
+
+        if (group.parentGroupId !== null) {
+            deleteGroupButton.classList.add("delete-group-button");
+            deleteGroupButton.textContent = "-";
+            buttonRow.appendChild(deleteGroupButton);
+        }
 
         item.appendChild(buttonRow);
 
@@ -113,6 +120,12 @@ pagesList.addEventListener("click", (event) => {
         const targetItem = button.closest("li.list-group");
             
         editGroupName(targetItem);
+    } else if (button.classList.contains("add-entry-button")) {
+        console.log("create entry");
+    } else if (button.classList.contains("delete-group-button")) {
+        const targetGroup = button.closest(".list-group");
+
+        deleteGroup(targetGroup.dataset.groupId);
     }
 });
 
@@ -175,7 +188,7 @@ async function editGroupName(targetGroup) {
 
                 groupName.textContent = newName;
             } else
-                groupName = oldName;
+                groupName.textContent = oldName;
         } catch(error) {
             console.error("Failed to rename group:", error);
             groupName.textContent = oldName;
@@ -232,6 +245,17 @@ async function addGroup() {
         const error = response.error;
         console.error("Failed to add group:", response.status, error);
     }
+}
+
+async function deleteGroup(groupId) {
+    const response = await fetch(`/api/projects/${projectId}/groups/delete/${groupId}`, {
+        method: "DELETE"
+    });
+    
+    if (response.ok)
+        loadContent();
+    else
+        console.error("Failed to delete group:", response.status);
 }
 
 let draggedGroupId = null;

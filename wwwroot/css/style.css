@@ -386,14 +386,18 @@ hr {
 }
 
 .list-buttons {
-    display: flex;
-    flex-direction: row;
-    justify-content: right;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    justify-content: left;
     align-items: center;
     gap: 2px;
 }
 
-.edit-button, .create-entry-button {
+.group-name {
+    overflow: ellipsis;
+}
+
+.edit-button, .create-entry-button, .delete-group-button {
     width: 20px;
     height: 20px;
     padding: 0px;
@@ -405,6 +409,14 @@ hr {
 
 .edit-button {
     background-color: gray;
+}
+
+.delete-group-button {
+    background-color: darkred;
+}
+
+.delete-group-button:hover {
+    background-color: red;
 }
 
 .edit-button:hover {

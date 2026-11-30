@@ -86,7 +86,7 @@ public class ProjectService
     {
         const string sql = """
             DELETE FROM "Projects"
-            WHERE Id = @projectId AND UserId = @userId;
+            WHERE id = @projectId AND user_id = @userId;
             """;
 
         await using var command = _db.CreateCommand(sql);

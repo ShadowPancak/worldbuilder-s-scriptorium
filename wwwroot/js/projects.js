@@ -120,6 +120,6 @@ async function deleteProject(projectId) {
     if (response.ok) {
         loadProjects();
     } else {
-        console.error("Failed to delete note:", response.status);
+        console.error("Failed to delete project:", response.status);
     }
 }
