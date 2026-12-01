@@ -348,4 +348,21 @@ app.MapGet("/api/projects/{projectId:long}/groups/head", async(HttpContext conte
     return Results.Ok(group);
 }).RequireAuthorization();
 
+app.MapPost("/api/projects/{projectId:long}/groups/{groupId:long}/entries/add", async(CreateEntryRequest request, HttpContext context, ProjectService projects, EntryService entries, long projectId, long groupId) => {
+    var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (!long.TryParse(userIdClaim, out long userId))
+        return Results.Unauthorized();
+
+    if (!await projects.UserOwnsProject(projectId, userId))
+        return Results.NotFound();
+
+    try {
+        var entry = await entries.CreateEntry(request.EntryName, groupId, projectId);
+        return Results.Created($"/api/projects/{projectId}/groups/{groupId}/entries/{entry.Id}", new { entry.Id, entry.EntryName, entry.GroupId});
+    } catch (Exception ex) {
+        return Results.Problem(ex.Message);
+    }
+}).RequireAuthorization();
+
 app.Run();

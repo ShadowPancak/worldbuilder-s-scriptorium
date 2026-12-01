@@ -120,8 +120,10 @@ pagesList.addEventListener("click", (event) => {
         const targetItem = button.closest("li.list-group");
             
         editGroupName(targetItem);
-    } else if (button.classList.contains("add-entry-button")) {
-        console.log("create entry");
+    } else if (button.classList.contains("create-entry-button")) {
+        const target = button.closest("li.list-group");
+
+        addEntry(target.dataset.groupId);
     } else if (button.classList.contains("delete-group-button")) {
         const targetGroup = button.closest(".list-group");
 
@@ -410,4 +412,24 @@ function sortGroups(groups) {
     addChildren(root.id);
 
     return sortedGroups;
+}
+
+async function addEntry(groupId) {
+    console.log("Adding entry to group:", groupId);
+
+    const response = await fetch(`/api/projects/${projectId}/groups/${groupId}/entries/add`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+            entryName: "New Entry"
+        })
+    });
+    if (response.ok)
+        await loadContent();
+    else {
+        const error = response.error;
+        console.error("Failed to add entry:", response.status, error);
+    }
 }
