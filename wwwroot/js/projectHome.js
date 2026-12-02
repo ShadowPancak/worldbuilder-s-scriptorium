@@ -17,7 +17,7 @@ async function getProject() {
     if (response.ok)
         project = await response.json();
     else {
-        const error = response.error;
+        const error = response.text();
         console.error("Failed to load groups:", error);
     }
     return project;
@@ -35,7 +35,7 @@ async function loadContent() {
     if (groupsResponse.ok)
         groups = await groupsResponse.json();
     else {
-        const error = groupsResponse.error;
+        const error = groupsResponse.text();
         console.error("Failed to load groups:", error);
     }
 
@@ -46,7 +46,7 @@ async function loadContent() {
     if (notesResponse.ok)
         notes = await notesResponse.json();
     else {
-        const error = notesResponse.error;
+        const error = notesResponse.text();
         console.error("Failed to load notes:", error);
     }
 
@@ -58,8 +58,10 @@ async function loadContent() {
 
     const sortedGroups = sortGroups(groups);
 
-    sortedGroups.forEach(group => {
+    for (const group of sortedGroups) {
         const groupDepth = getGroupDepth(group, groups);
+
+        const groupEntries = await getGroupEntries(group.id);
 
         const item = document.createElement("li");
         item.dataset.groupId = group.id;
@@ -73,8 +75,6 @@ async function loadContent() {
         groupName.textContent = group.groupName;
 
         groupName.classList.add("group-name");
-
-        item.appendChild(groupName);
 
         const editButton = document.createElement("button");
         const addEntryButton = document.createElement("button");
@@ -97,10 +97,30 @@ async function loadContent() {
             buttonRow.appendChild(deleteGroupButton);
         }
 
-        item.appendChild(buttonRow);
+        const entryList = document.createElement("ul");
+        entryList.classList.add("entry-list");
+
+        groupEntries.forEach(entry => {
+            const entryItem = document.createElement("li");
+            const entryLink = document.createElement("a");
+            entryLink.href = `/entry.html?id=${entry.id}`;
+            entryLink.textContent = entry.entryName;
+            entryItem.dataset.entryId = entry.id;
+            entryItem.appendChild(entryLink);
+            entryList.appendChild(entryItem);
+        });
+
+        const groupHeader = document.createElement("div");
+        groupHeader.classList.add("group-header");
+
+        groupHeader.appendChild(groupName);
+        groupHeader.appendChild(buttonRow);
+
+        item.appendChild(groupHeader);
+        item.appendChild(entryList);
 
         pagesList.appendChild(item);
-    });
+    }
 
     notes.forEach(note => {
         const item = document.createElement("li");
@@ -244,7 +264,7 @@ async function addGroup() {
     if (response.ok)
         await loadContent();
     else {
-        const error = response.error;
+        const error = response.text();
         console.error("Failed to add group:", response.status, error);
     }
 }
@@ -415,8 +435,6 @@ function sortGroups(groups) {
 }
 
 async function addEntry(groupId) {
-    console.log("Adding entry to group:", groupId);
-
     const response = await fetch(`/api/projects/${projectId}/groups/${groupId}/entries/add`, {
         method: "POST",
         headers: {
@@ -429,7 +447,19 @@ async function addEntry(groupId) {
     if (response.ok)
         await loadContent();
     else {
-        const error = response.error;
+        const error = response.text();
         console.error("Failed to add entry:", response.status, error);
+    }
+}
+
+async function getGroupEntries(groupId) {
+    const response = await fetch(`/api/projects/${projectId}/groups/${groupId}/entries`);
+
+    if (response.ok)
+        return await response.json();
+    else {
+        const error = response.text();
+        console.error("Failed to load entries:", response.status, error);
+        return [];
     }
 }

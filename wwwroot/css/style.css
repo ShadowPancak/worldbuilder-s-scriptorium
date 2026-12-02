@@ -380,6 +380,12 @@ hr {
     padding-left: calc(var(--depth) * 24px);
     margin: 0px;
     display: flex;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.group-header {
+    display: flex;
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
@@ -391,6 +397,13 @@ hr {
     justify-content: left;
     align-items: center;
     gap: 2px;
+}
+
+.entry-list {
+    display: block;
+    width: 100%;
+    padding-left: 20px;
+    margin: 5px 0;
 }
 
 .group-name {

@@ -365,4 +365,57 @@ app.MapPost("/api/projects/{projectId:long}/groups/{groupId:long}/entries/add", 
     }
 }).RequireAuthorization();
 
+app.MapGet("/api/projects/{projectId:long}/groups/{groupId:long}/entries", async(HttpContext context, ProjectService projects, EntryService entries, long projectId, long groupId) => {
+    var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (!long.TryParse(userIdClaim, out long userId))
+        return Results.Unauthorized();
+
+    if (!await projects.UserOwnsProject(projectId, userId))
+        return Results.NotFound();
+
+    var groupEntries = await entries.GetGroupEntries(groupId, projectId);
+
+    return Results.Ok(groupEntries);
+}).RequireAuthorization();
+
+app.MapGet("/api/projects/{projectId:long}/entries/{entryId:long}", async(HttpContext context, ProjectService projects, EntryService entries, long projectId, long entryId) => {
+    var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (!long.TryParse(userIdClaim, out long userId))
+        return Results.Unauthorized();
+
+    if (!await projects.UserOwnsProject(projectId, userId))
+        return Results.NotFound();
+
+    var entry = await entries.GetEntry(entryId, projectId);
+
+    if (entry == null)
+        return Results.NotFound();
+
+    return Results.Ok(entry);
+}).RequireAuthorization();
+
+app.MapPut("/api/projects/{projectId:long}/entries/{entryId:long}/update", async(UpdateEntryRequest request, HttpContext context, ProjectService projects, EntryService entries, long projectId, long entryId) => {
+    var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (!long.TryParse(userIdClaim, out long userId))
+        return Results.Unauthorized();
+
+    if (!await projects.UserOwnsProject(projectId, userId))
+        return Results.NotFound();
+
+    try {
+        bool updated = await entries.UpdateEntry(entryId, projectId, request.EntryName, request.Content);
+
+        if (!updated)
+            return Results.NotFound();
+
+        return Results.NoContent();
+    }
+    catch(Exception) {
+        return Results.Problem("An error occured while updating the entry.");
+    }
+}).RequireAuthorization();
+
 app.Run();
