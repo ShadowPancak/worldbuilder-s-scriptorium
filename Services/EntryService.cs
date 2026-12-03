@@ -171,7 +171,7 @@ public class EntryService
                 ON g.id = gh.parent_group_id
             )
             UPDATE "Entries"
-            SET entry_name = @entryName, contents = @content
+            SET entry_name = @entryName, content = @content
             WHERE id = @entryId
             AND EXISTS (
                 SELECT 1
@@ -186,6 +186,41 @@ public class EntryService
         command.Parameters.AddWithValue("projectId", projectId);
         command.Parameters.AddWithValue("entryName", entryName);
         command.Parameters.AddWithValue("content", content);
+
+        int rowsAffected = await command.ExecuteNonQueryAsync();
+
+        return rowsAffected > 0;
+    }
+
+    public async Task<bool> DeleteEntry(long entryId, long projectId)
+    {
+        string sql = """
+            WITH RECURSIVE GroupHierarchy AS (
+                SELECT g.id, g.parent_group_id, g.project_id
+                FROM "Groups" g
+                INNER JOIN "Entries" e ON e.group_id = g.id
+                WHERE e.id = @entryId
+
+                UNION ALL
+
+                SELECT g.id, g.parent_group_id, g.project_id
+                FROM "Groups" g
+                INNER JOIN GroupHierarchy gh
+                ON g.id = gh.parent_group_id
+            )
+            DELETE FROM "Entries"
+            WHERE id = @entryId
+            AND EXISTS (
+                SELECT 1
+                FROM GroupHierarchy
+                WHERE project_id = @projectId
+            );
+            """;
+
+        await using var command = _db.CreateCommand(sql);
+
+        command.Parameters.AddWithValue("entryId", entryId);
+        command.Parameters.AddWithValue("projectId", projectId);
 
         int rowsAffected = await command.ExecuteNonQueryAsync();
 

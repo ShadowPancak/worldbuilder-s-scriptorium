@@ -44,16 +44,12 @@ function createProjectCard(projectId, projectName, projectDesc) {
     cardBody.append(cardHeader);
     cardBody.append(cardContent);
 
-    const copyButton = document.createElement("button");
-    copyButton.classList.add("copy-button");
-    copyButton.textContent = "Duplicate";
     const deleteButton = document.createElement("button");
     deleteButton.classList.add("delete-button");
     deleteButton.textContent = "Delete";
 
     const buttonRow = document.createElement("div");
     buttonRow.classList.add("button-row", "card-buttons");
-    buttonRow.appendChild(copyButton);
     buttonRow.appendChild(deleteButton);
 
     newCard.append(cardBody);
@@ -73,44 +69,11 @@ projectList.addEventListener("click", (event) => {
     const projectName = targetCard.querySelector("h3").textContent;
     const projectDesc = targetCard.querySelector("p").textContent;
 
-    if (button.classList.contains("copy-button"))
-    {
-        duplicateProject(projectName, projectDesc);
-        return;
-    }
-
     if (button.classList.contains("delete-button"))
         deleteProject(projectId);
 
     return;
 });
-
-async function duplicateProject(oldName, desc) {
-    const copyName = oldName + " (copy)";
-
-    try {
-        const response = await fetch("/api/projects/new", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                projectName: copyName,
-                description: desc
-            })
-        });
-
-        if (response.ok) {
-            loadProjects();
-        } else {
-            const error = await response.json();
-            console.error("Failed to create project:", response.status, error);
-        }
-    }
-    catch (error) {
-        console.error("Error creating project:", error);
-    }
-}
 
 async function deleteProject(projectId) {
     const response = await fetch(`/api/projects/delete/${projectId}`, {

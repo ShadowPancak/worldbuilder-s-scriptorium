@@ -16,12 +16,18 @@
         <button id="log-out-button" class="logged-in-content" type="button"><a>Log Out</a></button>
     </div>
     <h1 id="title"><a href="index.html">The Worldbuilder's Scriptorium</a></h1>
-    <p id="tagline">[placeholder]</p>
 </header>
 <body>
-    <main class="logged-in-content">
-        <h1 id="entry-name"></h1>
-        
+    <main class="logged-in-content container">
+        <button type="button" class="delete-button" id="delete-entry">Delete Entry</button>
+        <div class="title-row">
+            <h1 id="entry-name">[placeholder]</h1>
+            <button id="edit-entry-name-button" type="button">Edit</button>
+        </div>
+        <div class="container">
+            <p id="entry-content">[placeholder]</p>
+            <button id="edit-entry-content-button" type="button">Edit</button>
+        </div>
     </main>
     <main class="container logged-out-content">
         <p>Please log in to view this page.</p>

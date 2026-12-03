@@ -418,4 +418,27 @@ app.MapPut("/api/projects/{projectId:long}/entries/{entryId:long}/update", async
     }
 }).RequireAuthorization();
 
+app.MapDelete("/api/projects/{projectId:long}/entries/delete/{entryId:long}", async(HttpContext context, ProjectService projects, EntryService entries, long projectId, long entryId) => {
+    var userIdClaim = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (!long.TryParse(userIdClaim, out long userId))
+        return Results.Unauthorized();
+
+    if (!await projects.UserOwnsProject(projectId, userId))
+        return Results.NotFound();
+    
+    try {
+        bool deleted = await entries.DeleteEntry(entryId, projectId);
+
+        if (!deleted)
+            return Results.NotFound();
+        
+        return Results.NoContent();
+    }
+    catch(Exception ex) {
+        Console.WriteLine($"Error deleting entry: {ex.Message}");
+        return Results.Problem("An error occured while deleting the entry.");
+    }
+}).RequireAuthorization();
+
 app.Run();

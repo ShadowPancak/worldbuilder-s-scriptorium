@@ -35,7 +35,7 @@ async function loadContent() {
     if (groupsResponse.ok)
         groups = await groupsResponse.json();
     else {
-        const error = groupsResponse.text();
+        const error = await groupsResponse.text();
         console.error("Failed to load groups:", error);
     }
 
@@ -46,7 +46,7 @@ async function loadContent() {
     if (notesResponse.ok)
         notes = await notesResponse.json();
     else {
-        const error = notesResponse.text();
+        const error = await notesResponse.text();
         console.error("Failed to load notes:", error);
     }
 
@@ -103,7 +103,7 @@ async function loadContent() {
         groupEntries.forEach(entry => {
             const entryItem = document.createElement("li");
             const entryLink = document.createElement("a");
-            entryLink.href = `/entry.html?id=${entry.id}`;
+            entryLink.href = `/entry.html?id=${entry.id}&projectId=${projectId}`;
             entryLink.textContent = entry.entryName;
             entryItem.dataset.entryId = entry.id;
             entryItem.appendChild(entryLink);

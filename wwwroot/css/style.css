@@ -111,7 +111,6 @@ h3 {
     place-items: stretch;
 }
 
-
 .card {
     width: 100%;
     min-width: 0;
@@ -341,8 +340,8 @@ h3 a:hover {
 }
 
 .project-container {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
+    display: flex;
+    flex-direction: column;
 }
 
 .project-main {
@@ -448,6 +447,18 @@ hr {
     outline: 2p solid green;
 }
 
+.title-row {
+    display: flex;
+    flex-direction: row;
+    gap: 20px;
+}
+
+#edit-entry-name-button, #edit-entry-content-button {
+    width: 50px;
+    height: 30px;
+    align-self: center;
+}
+
 @media (min-width: 800px) {
     .menu {
         flex-direction: row;
@@ -460,6 +471,11 @@ hr {
 
     .button-row {
         flex-direction: row;
+    }
+
+    .project-container {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
     }
 }
 
