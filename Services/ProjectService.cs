@@ -42,8 +42,8 @@ public class ProjectService
             project.Id = (long)(await projectCommand.ExecuteScalarAsync()!);
 
             const string groupSql = """
-                INSERT INTO "Groups" (group_name, parent_group_id, project_id, is_default)
-                VALUES (@groupName, NULL, @projectId, TRUE)
+                INSERT INTO "Groups" (group_name, parent_group_id, project_id)
+                VALUES (@groupName, NULL, @projectId)
                 """;
 
             await using var groupCommand = new NpgsqlCommand(groupSql, connection, transaction);
