@@ -1,4 +1,4 @@
-# Database Set-Up
+# Project Set-Up
 
 1. Create a PostgreSQL database. (For example, on Supabase, create a new project.)
 2. In the project's SQL editor, execute schema.sql to create the database tables. This file can be found within the Database directory of this repository.
