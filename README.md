@@ -10,3 +10,37 @@
 8. Enter the following into your terminal: `dotnet user-secrets set "ConnectionStrings:DefaultConnection" "YOUR_CONNECTION_STRING"`. Replace `YOUR_CONNECTION_STRING` with the actual string you found in step 5.
 9. Enter `dotnet run` in your terminal.
 10. Find the line in your terminal output that says `Now listening on: ...` and follow the localhost link.
+
+# Project Use
+
+This assumes you are already running the website. If not, follow the instructions above.
+
+## Logging In
+
+Click ‘log in’ at the top right. Assuming you have populated your connected database, log in using one of the following sets of credentials:
+- Username: elara, Password: Starfall27!
+- Username: thorne, Password: Ironwood84!
+- Username: cassian, Password: GlassHarbor19!
+
+Alternatively, you may click ‘sign up’ beneath the ‘log in’ button to proceed to the sign up page, where you can create a fresh account.
+
+## Creating a Project
+
+From the landing page, select the green box that says ‘NEW.’ Enter a project name and (optionally) a description. (Note: the project description cannot be edited through the website after creating the project.) Click ‘create.’
+
+## Deleting a Project
+
+On the landing page, click the delete button on the project you wish to delete.
+
+## Viewing and Managing a Project
+
+On the landing page, click the project’s name at the top of its card. This will take you to the project’s page. Its description will be displayed in the middle of the page. It’s groups/entries and notes will be visible in a sidebar on the right.
+You can create a new group by clicking the ‘+ Group’ button at the bottom of the sidebar. You can click and drag a group in the list and drop it on another group (as long as that group is not a descendant of the group you are moving.) This will reassign that group’s position in the hierarchy by updating its parent_group_id in the database.
+You can change a group’s name by pressing the ‘e’ button next to the group in the menu or delete it by pressing the ‘-’ button.
+Pressing the ‘+’ button next to the group will create an entry under that group. You cannot reassign the entry once created. To edit the entry, click it to go to its page. From there, click the edit button next to its name or content, type in the desired text, and click finish. To see the updated name on the project page, you will have to go back to the previous page and then refresh.
+
+## Managing Notes
+
+On the landing page, click ‘my notes’ to move from the projects page to the notes page. Scroll down to see the existing notes. You can select filters from the dropdown menu to see notes belonging to a specific project or notes that do not belong to any project. You can delete a note by pressing its ‘delete’ button.
+You can create a note at the top of the notes page. Enter the note content in the textbox and a project (or ‘None’) from the dropdown and hit create. 
+
