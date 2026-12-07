@@ -1,5 +1,3 @@
-CREATE SCHEMA public;
-
 CREATE TABLE public."Entries" (
     entry_name character varying DEFAULT ''::character varying NOT NULL,
     group_id bigint NOT NULL,
